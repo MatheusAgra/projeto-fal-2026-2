@@ -1,0 +1,136 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,graphicx,booktabs,xcolor}
+\usepackage[a4paper,margin=2.25cm]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\graphicspath{{imagens/}}
+\definecolor{tinta}{HTML}{143246}
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovecaptionskip}{4pt}
+\newcommand{\painel}[2]{%
+  \par\smallskip\noindent\includegraphics[width=\linewidth]{#1}\par
+  {\small\textit{#2}}\par\smallskip}
+\newcommand{\mat}[4]{\begin{pmatrix}#1&#2\\#3&#4\end{pmatrix}}
+\begin{document}
+{\color{tinta}\small UNIVERSIDADE FEDERAL DE PERNAMBUCO \;\textbullet\; CENTRO DE INFORMÁTICA\par
+CIN0004 \;\textbullet\; FUNDAMENTOS DE ÁLGEBRA LINEAR \;\textbullet\; 2026.2\par}
+\vspace{0.4em}
+{\LARGE\bfseries\color{tinta} Transformações lineares em imagens\par}
+\vspace{0.25em}
+{\normalsize Matheus Emanuel de Souza Agra \enspace\texttt{mesa2@cin.ufpe.br}\par
+Francisco Estevão Lira de Araújo\par
+Francisco Gabriel Brito Gomes\par
+Alam Guilherme Tavares Menezes\par}
+
+\section{Como o programa transforma uma imagem}
+A imagem entra como uma grade PGM P2, com tons de cinza de 0 a 255. O ponto importante é
+que a matriz mexe nas \emph{posições}, não no valor de cinza de cada pixel. A saída tem a
+mesma largura $W$ e altura $H$ da entrada. O centro é $c_x=(W-1)/2$, $c_y=(H-1)/2$ e, na
+posição de saída de linha $i$ e coluna $j$, o ponto cartesiano é $p=(j-c_x,c_y-i)^T$:
+as colunas crescem para a direita, mas o eixo $y$ aponta para cima.
+
+O que a gente quer, no fundo, é $p=Aq$. Só que o programa faz ao contrário na hora de
+percorrer: ele anda pela \emph{saída} e calcula $q=(u,v)^T=A^{-1}p$. Desse jeito, todo
+pixel de saída recebe um valor, em vez de depender de algum pixel de entrada cair
+exatamente nele. A amostra de origem é escolhida por
+\[
+  j_0=\lfloor u+c_x+0{,}5\rfloor,\qquad
+  i_0=\lfloor c_y-v+0{,}5\rfloor .
+\]
+Se $(i_0,j_0)$ estiver fora do quadro, o pixel recebe 0, ou seja, fica preto. O determinante
+e a inversa são calculados pela fórmula direta de ordem 2, uma só vez por execução, e o
+programa percorre as $WH$ posições. Só usei a biblioteca padrão do Python, sem instalar nada.
+
+\section{Transformações básicas}
+Testei as quatro matrizes abaixo no retrato em cinza. A rotação é anti-horária, a escala
+dobra só a direção horizontal, a reflexão troca o sinal de $x$ e o cisalhamento desloca $x$ em $y$.
+\[
+ R=\mat{0}{-1}{1}{0},\qquad S=\mat{2}{0}{0}{1},\qquad
+ F=\mat{-1}{0}{0}{1},\qquad H=\mat{1}{1}{0}{1}.
+\]
+\painel{basicas.png}{Figura 1. Entrada e saídas de rotação, escala, reflexão no eixo y e cisalhamento.}
+O retrato ocupa só a região central de uma tela quadrada de $193\times193$, com fundo preto.
+Essa margem foi de propósito: assim dá para comparar as transformações sem confundir o
+efeito geométrico com o recorte de conteúdo na borda.
+
+\newpage
+\section{Composição: a matriz da direita age primeiro}
+Rodar uma vez com $R$ e depois com $H$ é o mesmo que, no plano, usar $H(Rp)=(HR)p$.
+Se eu inverter a ordem, o produto certo passa a ser $RH$. Os dois produtos saem da
+conta de sempre, somando produtos de linhas e colunas (a função \texttt{produto()} no
+código faz essa conta, mas o teste em si foi rodar o programa duas vezes e comparar
+com uma única vez usando a matriz produto):
+\[
+ HR=\mat{1}{-1}{1}{0},\qquad RH=\mat{0}{-1}{1}{1}.
+\]
+Por exemplo, para $p=(2,1)^T$, obtemos $(1,2)^T$ com $HR$ e $(-1,3)^T$ com $RH$.
+\painel{composicao.png}{Figura 2. Cada par compara duas execuções em sequência com uma execução do produto.}
+Comparei os valores dos PGM, não só olhei as figuras: os dois pares da Figura 2 coincidiram
+\textbf{pixel a pixel}. Já comparando os produtos entre si, $11\,772$ de $37\,249$ pixels mudaram.
+Neste teste, o centro inteiro, as matrizes inteiras com determinante 1 e a margem de fundo evitam
+os efeitos de meia amostra e de corte sobre o retrato. Para matrizes que mandam posições para fora
+da grade inteira, a igualdade geométrica continua valendo, mas duas amostragens podem dar valores
+diferentes de uma só.
+
+\section{Inversa: desfazer a geometria não garante todos os pixels}
+Para $A=\mat{a}{b}{c}{d}$, se $\det A=ad-bc\ne0$, então
+$A^{-1}=\frac{1}{ad-bc}\mat{d}{-b}{-c}{a}$. Primeiro apliquei
+$H^{-1}=\mat{1}{-1}{0}{1}$ na saída de $H$. Depois repeti a experiência com rotação de
+$30^\circ$ e sua inversa, a rotação de $-30^\circ$.
+\painel{inversa.png}{Figura 3. O par de cisalhamentos recupera o original; a recuperação após girar 30 graus é aproximada.}
+Com $H^{-1}$, nenhum pixel mudou em relação ao original. Com a rotação inversa, houve
+$1\,068$ posições diferentes ($2{,}87\%$) e erro absoluto médio de $0{,}605$ numa escala de 0 a 255,
+contando todo o quadro. A inversa, no contínuo, é exata; a diferença vem do vizinho mais
+próximo, aplicado duas vezes. Parte dos detalhes se perde quando a gente volta da grade
+contínua para a discreta.
+
+\newpage
+\section{Determinante: fator de área e orientação}
+No plano, $|\det A|$ é o fator de área. As colunas da matriz são os lados do paralelogramo
+que sai do quadrado unitário; $ad-bc$ é a área orientada dele. Sinal positivo preserva a
+orientação, sinal negativo inverte. Determinante zero colapsa a área e não dá mais para
+distinguir todos os pontos de origem. Por exemplo, $Z(x,y)=(x,0)$ leva pontos da mesma
+coluna para o mesmo ponto.
+
+A área geométrica não é a área do \emph{arquivo}, porque o quadro da imagem continua
+do mesmo tamanho. Para medir o efeito sem misturar com o retrato, usei um quadrado branco
+central de $16\times16$ num fundo preto de $64\times64$ e contei as amostras brancas nas saídas:
+\begin{center}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Matriz & Efeito no plano & $\det$ & Amostras brancas \\
+\midrule
+$I$ & Identidade & $1$ & $256$ \\
+$S=\mat{2}{0}{0}{1}$ & Dobra a área & $2$ & $512$ \\
+$F=\mat{-1}{0}{0}{1}$ & Preserva a área, inverte orientação & $-1$ & $256$ \\
+$Z=\mat{1}{0}{0}{0}$ & Colapsa o plano numa reta & $0$ & Sem arquivo \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}
+\includegraphics[width=0.62\linewidth]{area.png}\\[-1pt]
+{\small\textit{Figura 4. Antes e depois da escala e reflexão.}}
+\end{center}
+A contagem bate com o fator de área para essas matrizes e essa figura. Em outras imagens,
+a reamostragem e um possível recorte podem mudar a contagem. Para $Z$, o programa imprimiu
+\texttt{SINGULAR}, retornou código 2 e não gravou a saída; a regra é a mesma, $|\det A|<10^{-9}$.
+
+\section{Testes de sanidade}
+\begin{itemize}\setlength\itemsep{1pt}
+\item $I$ e quatro aplicações de $R$ recuperaram o PGM quadrado de teste pixel a pixel.
+Num quadro não quadrado a rotação pode cortar conteúdo; por isso o teste usa uma tela quadrada.
+\item $AA^{-1}=I$ para as matrizes invertíveis dos experimentos; o maior erro absoluto
+observado por entrada do produto foi $0$ na precisão usada.
+\item Os determinantes calculados conferiram com a teoria: $\det R=1$, $\det R_{30^\circ}=1$,
+$\det S=2=2\cdot1$, $\det H=1$ e $\det F=-1$.
+\end{itemize}
+{\small\textbf{Referências e imagem.}
+H. Anton e C. Rorres. \emph{Álgebra Linear com Aplicações}. 10. ed., Bookman, 2012.
+Fotografia de Grace Hopper: James S. Davis, U.S. Navy, domínio público,
+\href{https://commons.wikimedia.org/wiki/File:Grace_Hopper.jpg}{crédito e original}; convertida para cinza.
+O quadrado de medição foi construído para este teste.}
+\end{document}

@@ -1,0 +1,33 @@
+CIN0004 | Transformações Lineares em Imagens
+Python 3, só com a biblioteca padrão. Não precisa instalar nada.
+
+COMO RODAR (na pasta onde está o transforma.py)
+  python transforma.py entrada.pgm saida.pgm a11 a12 a21 a22
+Os quatro números são a matriz, na ordem das linhas. Decimal é com ponto.
+Entrada e saída são PGM P2, em tons de cinza (máximo 255), do mesmo tamanho.
+Se |det| < 1e-9, o programa imprime SINGULAR, sai com código 2 e não
+cria o arquivo de saída.
+
+PARA TESTAR
+  python transforma.py imagens/original.pgm teste_rotacao.pgm 0 -1 1 0
+  python transforma.py imagens/original.pgm teste_escala.pgm 2 0 0 1
+  python transforma.py imagens/original.pgm teste_reflexao.pgm -1 0 0 1
+  python transforma.py imagens/original.pgm teste_cisalhamento.pgm 1 1 0 1
+  python transforma.py imagens/original.pgm teste_singular.pgm 1 0 0 0
+Se aí for python3 em vez de python, troca o comando. Para ver os PGM,
+abre num visualizador que aceite o formato; as figuras PNG e o relatório
+já mostram as saídas lado a lado.
+
+PRODUTO E INVERSA
+R é a rotação e H é o cisalhamento dos comandos acima. Dá para comparar
+os PGM de dois passos, imagens/sequencia_R_H.pgm e imagens/sequencia_H_R.pgm,
+com o produto feito de uma vez só:
+  python transforma.py imagens/original.pgm teste_HR.pgm 1 -1 1 0
+  python transforma.py imagens/original.pgm teste_RH.pgm 0 -1 1 1
+  python transforma.py teste_cisalhamento.pgm teste_recuperada.pgm 1 -1 0 1
+
+RELATÓRIO
+relatorio.pdf e relatorio.tex, com as imagens em imagens/.
+Para recompilar: pdflatex relatorio.tex (duas vezes, na raiz do ZIP extraído).
+Retrato de Grace Hopper: James S. Davis, U.S. Navy, domínio público.
+https://commons.wikimedia.org/wiki/File:Grace_Hopper.jpg
